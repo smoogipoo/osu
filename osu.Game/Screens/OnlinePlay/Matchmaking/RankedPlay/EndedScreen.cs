@@ -5,17 +5,25 @@ using System;
 using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Audio;
+using osu.Framework.Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Audio;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
+using osu.Game.Database;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
+using osu.Game.Online.API;
+using osu.Game.Online.API.Requests.Responses;
+using osu.Game.Online.Multiplayer;
 using osu.Game.Online.Multiplayer.MatchTypes.RankedPlay;
+using osu.Game.Scoring;
 using osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Components;
+using osu.Game.Users.Drawables;
 using osuTK;
 using osuTK.Graphics;
 
@@ -37,7 +45,6 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
         private BackgroundMusicManager backgroundMusic { get; set; } = null!;
 
         private OsuSpriteText titleText = null!;
-        private Drawable titleSeparator = null!;
         private OsuTextFlowContainer localRatingText = null!;
         private OsuTextFlowContainer opponentRatingText = null!;
 
@@ -53,179 +60,15 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
         [BackgroundDependencyLoader]
         private void load(OsuColour colours, AudioManager audio)
         {
-            CenterColumn.Child = new FillFlowContainer
+            InternalChildren = new Drawable[]
             {
-                Anchor = Anchor.Centre,
-                Origin = Anchor.Centre,
-                AutoSizeAxes = Axes.Both,
-                Direction = FillDirection.Vertical,
-                Spacing = new Vector2(20),
-                Children = new[]
+                new MainPanel
                 {
-                    titleText = new OsuSpriteText
-                    {
-                        Anchor = Anchor.TopCentre,
-                        Origin = Anchor.TopCentre,
-                        Text = "VICTORY",
-                        Font = OsuFont.Torus.With(size: 100, weight: FontWeight.SemiBold),
-                        UseFullGlyphHeight = false,
-                        Colour = colours.Green1,
-                    },
-                    titleSeparator = new Box
-                    {
-                        Anchor = Anchor.TopCentre,
-                        Origin = Anchor.TopCentre,
-                        RelativeSizeAxes = Axes.X,
-                        Height = 2,
-                        Colour = colours.Green1
-                    },
-                    new FillFlowContainer
-                    {
-                        RelativeSizeAxes = Axes.X,
-                        AutoSizeAxes = Axes.Y,
-                        Direction = FillDirection.Vertical,
-                        Spacing = new Vector2(2),
-                        Children = new Drawable[]
-                        {
-                            localRatingContainer = new Container
-                            {
-                                Anchor = Anchor.TopCentre,
-                                Origin = Anchor.TopCentre,
-                                RelativeSizeAxes = Axes.X,
-                                AutoSizeAxes = Axes.Y,
-                                Shear = OsuGame.SHEAR,
-                                Masking = true,
-                                CornerRadius = 8,
-                                Children = new Drawable[]
-                                {
-                                    new Box
-                                    {
-                                        RelativeSizeAxes = Axes.Both,
-                                        Colour = Color4.Black,
-                                        Alpha = 0.5f
-                                    },
-                                    new Container
-                                    {
-                                        RelativeSizeAxes = Axes.X,
-                                        AutoSizeAxes = Axes.Y,
-                                        Padding = new MarginPadding(10),
-                                        Shear = -OsuGame.SHEAR,
-                                        Children = new Drawable[]
-                                        {
-                                            localRatingText = new OsuTextFlowContainer(s => s.Font = OsuFont.Style.Heading1)
-                                            {
-                                                RelativeSizeAxes = Axes.X,
-                                                AutoSizeAxes = Axes.Y
-                                            }
-                                        }
-                                    }
-                                }
-                            },
-                            opponentRatingContainer = new Container
-                            {
-                                Anchor = Anchor.TopCentre,
-                                Origin = Anchor.TopCentre,
-                                RelativeSizeAxes = Axes.X,
-                                AutoSizeAxes = Axes.Y,
-                                Shear = OsuGame.SHEAR,
-                                Masking = true,
-                                CornerRadius = 8,
-                                Children = new Drawable[]
-                                {
-                                    new Box
-                                    {
-                                        RelativeSizeAxes = Axes.Both,
-                                        Colour = Color4.Black,
-                                        Alpha = 0.5f
-                                    },
-                                    new Container
-                                    {
-                                        RelativeSizeAxes = Axes.X,
-                                        AutoSizeAxes = Axes.Y,
-                                        Padding = new MarginPadding(10),
-                                        Shear = -OsuGame.SHEAR,
-                                        Children = new Drawable[]
-                                        {
-                                            opponentRatingText = new OsuTextFlowContainer
-                                            {
-                                                RelativeSizeAxes = Axes.X,
-                                                AutoSizeAxes = Axes.Y,
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    new FillFlowContainer
-                    {
-                        Anchor = Anchor.TopCentre,
-                        Origin = Anchor.TopCentre,
-                        AutoSizeAxes = Axes.Both,
-                        Direction = FillDirection.Horizontal,
-                        Children = new Drawable[]
-                        {
-                            quitButton = new ShearedButton
-                            {
-                                Width = 100,
-                                Text = "Quit",
-                                Action = () => ExitRequested?.Invoke(false),
-                                DarkerColour = colours.Red3,
-                                LighterColour = colours.Red4,
-                            },
-                            playAgainButton = new ShearedButton
-                            {
-                                Width = 200,
-                                Text = "Play Again",
-                                Action = () => ExitRequested?.Invoke(true),
-                                DarkerColour = colours.Green3,
-                                LighterColour = colours.Green4,
-                            },
-                        }
-                    }
+                    Anchor = Anchor.Centre,
+                    Origin = Anchor.Centre,
+                    Scale = new Vector2(0.75f)
                 }
             };
-
-            AddRangeInternal(new[]
-            {
-                winSample = new DrawableSample(audio.Samples.Get(@"Multiplayer/Matchmaking/Ranked/final-result-win.ogg")),
-                loseSample = new DrawableSample(audio.Samples.Get(@"Multiplayer/Matchmaking/Ranked/final-result-lose.ogg"))
-            });
-
-            RankedPlayUserInfo localUser = matchInfo.RoomState.Users[Client.LocalUser!.UserID];
-            RankedPlayUserInfo otherUser = matchInfo.RoomState.Users.Values.Single(u => u != localUser);
-
-            if (matchInfo.RoomState.WinningUserId == null)
-            {
-                titleText.Text = "DRAW";
-                titleText.Colour = titleSeparator.Colour = colours.Orange1;
-            }
-            else if (matchInfo.RoomState.WinningUserId == Client.LocalUser!.UserID)
-            {
-                titleText.Text = "VICTORY";
-                titleText.Colour = titleSeparator.Colour = colours.Green1;
-            }
-            else
-            {
-                titleText.Text = "DEFEAT";
-                titleText.Colour = titleSeparator.Colour = colours.Red1;
-            }
-
-            localRatingText.AddText("Your Rating: ", s => s.Font = OsuFont.Style.Heading1.With(weight: FontWeight.Regular));
-            localRatingText.AddText(localUser.RatingAfter.ToString("N0"), s => s.Font = OsuFont.Style.Heading1);
-            localRatingText.AddText($" ({localUser.RatingAfter - localUser.Rating:+0;-0;+0})", s =>
-            {
-                s.Font = OsuFont.Style.Caption1;
-                s.Colour = localUser.RatingAfter >= localUser.Rating ? colours.GreenDark : colours.RedDark;
-            });
-
-            opponentRatingText.AddText("Opponent Rating: ", s => s.Font = OsuFont.Style.Heading1.With(weight: FontWeight.Regular));
-            opponentRatingText.AddText(otherUser.RatingAfter.ToString("N0"), s => s.Font = OsuFont.Style.Heading1);
-            opponentRatingText.AddText($" ({otherUser.RatingAfter - otherUser.Rating:+0;-0;+0})", s =>
-            {
-                s.Font = OsuFont.Style.Caption1;
-                s.Colour = otherUser.RatingAfter >= otherUser.Rating ? colours.GreenDark : colours.RedDark;
-            });
         }
 
         public override void OnEntering(RankedPlaySubScreen? previous)
@@ -239,18 +82,18 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                 backgroundMusic.Unmute(5000);
             }, 9000);
 
-            Drawable[] pieces =
-            [
-                titleText,
-                titleSeparator,
-                localRatingContainer,
-                opponentRatingContainer,
-                playAgainButton,
-                quitButton,
-            ];
-
-            foreach (var p in pieces)
-                p.Hide();
+            // Drawable[] pieces =
+            // [
+            //     titleText,
+            //     titleSeparator,
+            //     localRatingContainer,
+            //     opponentRatingContainer,
+            //     playAgainButton,
+            //     quitButton,
+            // ];
+            //
+            // foreach (var p in pieces)
+            //     p.Hide();
 
             // schedule required due to FinishTransforms call in ShearedButton.
             ScheduleAfterChildren(() =>
@@ -261,49 +104,507 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
 
                 if (localUserWon)
                 {
-                    winSample.Play();
+                    // winSample.Play();
 
-                    using (BeginDelayedSequence(400))
-                    {
-                        pieces[0].FadeIn();
-                        pieces[1].FadeIn();
-
-                        using (BeginDelayedSequence(bpm * 1))
-                        {
-                            pieces[2].FadeIn();
-                            pieces[3].FadeIn();
-                        }
-
-                        using (BeginDelayedSequence(bpm * 2))
-                        {
-                            pieces[4].FadeIn();
-                            pieces[5].FadeIn();
-                        }
-                    }
+                    // using (BeginDelayedSequence(400))
+                    // {
+                    //     pieces[0].FadeIn();
+                    //     pieces[1].FadeIn();
+                    //
+                    //     using (BeginDelayedSequence(bpm * 1))
+                    //     {
+                    //         pieces[2].FadeIn();
+                    //         pieces[3].FadeIn();
+                    //     }
+                    //
+                    //     using (BeginDelayedSequence(bpm * 2))
+                    //     {
+                    //         pieces[4].FadeIn();
+                    //         pieces[5].FadeIn();
+                    //     }
+                    // }
                 }
                 else
                 {
-                    loseSample.Play();
+                    // loseSample.Play();
 
-                    using (BeginDelayedSequence(400))
-                    {
-                        using (BeginDelayedSequence(bpm * 0))
-                            pieces[0].FadeIn();
-                        using (BeginDelayedSequence(bpm * 0.5))
-                            pieces[1].FadeIn();
-                        using (BeginDelayedSequence(bpm * 1))
-                            pieces[2].FadeIn();
-                        using (BeginDelayedSequence(bpm * 1.5))
-                            pieces[3].FadeIn();
-
-                        using (BeginDelayedSequence(bpm * 2))
-                        {
-                            pieces[4].FadeIn();
-                            pieces[5].FadeIn();
-                        }
-                    }
+                    // using (BeginDelayedSequence(400))
+                    // {
+                    //     using (BeginDelayedSequence(bpm * 0))
+                    //         pieces[0].FadeIn();
+                    //     using (BeginDelayedSequence(bpm * 0.5))
+                    //         pieces[1].FadeIn();
+                    //     using (BeginDelayedSequence(bpm * 1))
+                    //         pieces[2].FadeIn();
+                    //     using (BeginDelayedSequence(bpm * 1.5))
+                    //         pieces[3].FadeIn();
+                    //
+                    //     using (BeginDelayedSequence(bpm * 2))
+                    //     {
+                    //         pieces[4].FadeIn();
+                    //         pieces[5].FadeIn();
+                    //     }
+                    // }
                 }
             });
+        }
+
+        private partial class MainPanel : CompositeDrawable
+        {
+            [Resolved]
+            private MultiplayerClient client { get; set; } = null!;
+
+            [Resolved]
+            private IAPIProvider api { get; set; } = null!;
+
+            [Resolved]
+            private UserLookupCache users { get; set; } = null!;
+
+            [Resolved]
+            private OsuColour colours { get; set; } = null!;
+
+            public MainPanel()
+            {
+                Width = 1000;
+                AutoSizeAxes = Axes.Y;
+            }
+
+            [BackgroundDependencyLoader]
+            private void load()
+            {
+                int localUserId = api.LocalUser.Value.OnlineID;
+                int opponentUserId = ((RankedPlayRoomState)client.Room!.MatchState!).Users.Keys.Single(it => it != localUserId);
+
+                APIUser localUser = users.GetUserAsync(localUserId).GetResultSafely() ?? api.LocalUser.Value;
+                APIUser opponentUser = users.GetUserAsync(opponentUserId).GetResultSafely() ?? APIUser.UnknownUser(opponentUserId);
+
+                InternalChildren = new Drawable[]
+                {
+                    new OsuSpriteText
+                    {
+                        Anchor = Anchor.TopCentre,
+                        Origin = Anchor.TopCentre,
+                        Text = "VICTORY!",
+                        Font = OsuFont.TorusAlternate.With(size: 96, weight: FontWeight.Bold),
+                        Colour = Colour4.FromHex("6FFF3F"),
+                    },
+                    new Container
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        AutoSizeAxes = Axes.Y,
+                        Y = 160,
+                        Children = new Drawable[]
+                        {
+                            new UserPanel(localUser),
+                            new UserPanel(opponentUser)
+                            {
+                                Anchor = Anchor.TopRight,
+                                Origin = Anchor.TopRight,
+                            },
+                        }
+                    },
+                    new Container
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        AutoSizeAxes = Axes.Y,
+                        Y = 280,
+                        Children = new Drawable[]
+                        {
+                            new TierPanel(localUser, 1200, 1250),
+                            new TierPanel(opponentUser, 1250, 1200)
+                            {
+                                Anchor = Anchor.TopRight,
+                                Origin = Anchor.TopRight,
+                            }
+                        }
+                    },
+                    new Container
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        AutoSizeAxes = Axes.Y,
+                        Y = 480,
+                        Child = new ProgressionGraph()
+                    },
+                    new Container
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        AutoSizeAxes = Axes.Y,
+                        Y = 650,
+                        Children = new Drawable[]
+                        {
+                            new ShearedButton
+                            {
+                                Anchor = Anchor.Centre,
+                                Origin = Anchor.Centre,
+                                Text = "Back to Menu",
+                                Size = new Vector2(256, 70),
+                                TextSize = 20,
+                                FillColour = colours.Red3,
+                                DarkerColour = Colour4.FromHex("951214"),
+                                LighterColour = Colour4.FromHex("F36B6D"),
+                                Action = () => { },
+                                X = -(160 + 128 + 26)
+                            },
+                            new ShearedButton
+                            {
+                                Anchor = Anchor.Centre,
+                                Origin = Anchor.Centre,
+                                Text = "Play Again",
+                                Size = new Vector2(320, 90),
+                                TextSize = 32,
+                                FillColour = colours.Lime3,
+                                DarkerColour = Colour4.FromHex("4C6B2E"),
+                                LighterColour = Colour4.FromHex("B2FF66"),
+                                Action = () => { }
+                            },
+                            new ShearedButton
+                            {
+                                Anchor = Anchor.Centre,
+                                Origin = Anchor.Centre,
+                                Text = "Match History",
+                                Size = new Vector2(256, 70),
+                                TextSize = 20,
+                                FillColour = colours.Blue3,
+                                DarkerColour = Colour4.FromHex("0F5675"),
+                                LighterColour = Colour4.FromHex("66D1FF"),
+                                Action = () => { },
+                                X = (160 + 128 + 26)
+                            }
+                        }
+                    }
+                };
+            }
+        }
+
+        private partial class UserPanel : CompositeDrawable
+        {
+            private readonly APIUser user;
+
+            public UserPanel(APIUser user)
+            {
+                this.user = user;
+
+                Size = new Vector2(485, 100);
+            }
+
+            [BackgroundDependencyLoader]
+            private void load()
+            {
+                InternalChildren = new Drawable[]
+                {
+                    new Container
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Colour = Color4.Black,
+                        Alpha = 0.25f,
+                        Masking = true,
+                        CornerRadius = 20,
+                        Child = new Box
+                        {
+                            RelativeSizeAxes = Axes.Both
+                        }
+                    },
+                    new FillFlowContainer
+                    {
+                        Anchor = Anchor.CentreLeft,
+                        Origin = Anchor.CentreLeft,
+                        RelativeSizeAxes = Axes.Both,
+                        Direction = FillDirection.Horizontal,
+                        Spacing = new Vector2(20),
+                        Margin = new MarginPadding { Left = 24 },
+                        Children = new Drawable[]
+                        {
+                            new CircularContainer
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                Size = new Vector2(80),
+                                Masking = true,
+                                Child = new UpdateableAvatar(user)
+                                {
+                                    RelativeSizeAxes = Axes.Both,
+                                    DelayedLoad = false
+                                }
+                            },
+                            new OsuSpriteText
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                Text = user.Username,
+                                Font = OsuFont.Torus.With(size: 40, weight: FontWeight.SemiBold),
+                                UseFullGlyphHeight = false,
+                            }
+                        }
+                    }
+                };
+            }
+        }
+
+        private partial class TierPanel : CompositeDrawable
+        {
+            private readonly APIUser user;
+            private readonly int ratingBefore;
+            private readonly int ratingAfter;
+
+            public TierPanel(APIUser user, int ratingBefore, int ratingAfter)
+            {
+                this.user = user;
+                this.ratingBefore = ratingBefore;
+                this.ratingAfter = ratingAfter;
+
+                Size = new Vector2(485, 180);
+            }
+
+            [BackgroundDependencyLoader]
+            private void load()
+            {
+                InternalChildren = new Drawable[]
+                {
+                    new Container
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Colour = Color4.Black,
+                        Alpha = 0.25f,
+                        Masking = true,
+                        CornerRadius = 20,
+                        Child = new Box
+                        {
+                            RelativeSizeAxes = Axes.Both
+                        }
+                    },
+                    new Container
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Padding = new MarginPadding { Horizontal = 24 },
+                        Children = new Drawable[]
+                        {
+                            new Box
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                Size = new Vector2(160, 144)
+                            },
+                            new FillFlowContainer
+                            {
+                                Anchor = Anchor.CentreRight,
+                                Origin = Anchor.CentreRight,
+                                AutoSizeAxes = Axes.Both,
+                                Direction = FillDirection.Vertical,
+                                Spacing = new Vector2(8),
+                                Children = new Drawable[]
+                                {
+                                    new TierPanelTierPill(RankingTier.Rhodium, 2),
+                                    new TierPanelRatingPill(ratingAfter),
+                                    new TierPanelRatingChangePill(ratingBefore, ratingAfter)
+                                }
+                            }
+                        }
+                    }
+                };
+            }
+        }
+
+        private class TierPanelTierPill : CompositeDrawable
+        {
+            private readonly RankingTier tier;
+            private readonly int division;
+
+            public TierPanelTierPill(RankingTier tier, int division)
+            {
+                this.tier = tier;
+                this.division = division;
+
+                Size = new Vector2(168, 42);
+            }
+
+            [BackgroundDependencyLoader]
+            private void load()
+            {
+                InternalChildren = new Drawable[]
+                {
+                    new CircularContainer
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Colour = Color4.Black,
+                        Alpha = 0.25f,
+                        Masking = true,
+                        Child = new Box
+                        {
+                            RelativeSizeAxes = Axes.Both
+                        }
+                    },
+                    new OsuSpriteText
+                    {
+                        Anchor = Anchor.Centre,
+                        Origin = Anchor.Centre,
+                        Colour = OsuColour.ForRankingTier(tier),
+                        UseFullGlyphHeight = false,
+                        Font = OsuFont.TorusAlternate.With(weight: FontWeight.Bold, size: 24),
+                        Text = tier + " " + division switch
+                        {
+                            1 => "I",
+                            2 => "II",
+                            3 => "III",
+                            _ => throw new ArgumentOutOfRangeException()
+                        }
+                    }
+                };
+            }
+        }
+
+        private class TierPanelRatingPill : CompositeDrawable
+        {
+            private readonly int ratingAfter;
+
+            public TierPanelRatingPill(int ratingAfter)
+            {
+                this.ratingAfter = ratingAfter;
+
+                Size = new Vector2(168, 42);
+            }
+
+            [BackgroundDependencyLoader]
+            private void load()
+            {
+                InternalChildren = new Drawable[]
+                {
+                    new CircularContainer
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Colour = Color4.Black,
+                        Alpha = 0.25f,
+                        Masking = true,
+                        Child = new Box
+                        {
+                            RelativeSizeAxes = Axes.Both
+                        }
+                    },
+                    new FillFlowContainer
+                    {
+                        Anchor = Anchor.Centre,
+                        Origin = Anchor.Centre,
+                        AutoSizeAxes = Axes.Both,
+                        Spacing = new Vector2(12),
+                        Direction = FillDirection.Horizontal,
+                        Children = new Drawable[]
+                        {
+                            new SpriteIcon
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                Size = new Vector2(20),
+                                Icon = FontAwesome.Solid.Trophy
+                            },
+                            new OsuSpriteText
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                Font = OsuFont.TorusAlternate.With(weight: FontWeight.SemiBold, size: 24),
+                                Text = ratingAfter.ToString("D"),
+                                UseFullGlyphHeight = false
+                            }
+                        }
+                    }
+                };
+            }
+        }
+
+        private class TierPanelRatingChangePill : CompositeDrawable
+        {
+            private readonly int ratingBefore;
+            private readonly int ratingAfter;
+
+            public TierPanelRatingChangePill(int ratingBefore, int ratingAfter)
+            {
+                this.ratingBefore = ratingBefore;
+                this.ratingAfter = ratingAfter;
+
+                Size = new Vector2(168, 42);
+            }
+
+            [BackgroundDependencyLoader]
+            private void load()
+            {
+                Drawable content;
+
+                InternalChildren = new Drawable[]
+                {
+                    new CircularContainer
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Colour = Color4.Black,
+                        Alpha = 0.25f,
+                        Masking = true,
+                        Child = new Box
+                        {
+                            RelativeSizeAxes = Axes.Both
+                        }
+                    },
+                    content = new FillFlowContainer
+                    {
+                        Anchor = Anchor.Centre,
+                        Origin = Anchor.Centre,
+                        AutoSizeAxes = Axes.Both,
+                        Spacing = new Vector2(12),
+                        Direction = FillDirection.Horizontal,
+                        Children = new Drawable[]
+                        {
+                            new SpriteIcon
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                Size = new Vector2(20),
+                                Icon = FontAwesome.Solid.ArrowUp
+                            },
+                            new OsuSpriteText
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                Font = OsuFont.TorusAlternate.With(weight: FontWeight.SemiBold, size: 24),
+                                Text = Math.Abs(ratingAfter - ratingBefore).ToString("D")
+                            }
+                        }
+                    }
+                };
+
+                if (ratingAfter > ratingBefore)
+                    content.Colour = Colour4.FromHex("6FFF3F");
+                else if (ratingAfter < ratingBefore)
+                    content.Colour = Colour4.FromHex("F25757");
+                else
+                    content.Colour = Colour4.FromHex("FFD861");
+            }
+        }
+
+        private partial class ProgressionGraph : CompositeDrawable
+        {
+            public ProgressionGraph()
+            {
+                RelativeSizeAxes = Axes.X;
+                Height = 140;
+            }
+
+            [BackgroundDependencyLoader]
+            private void load()
+            {
+                InternalChildren = new Drawable[]
+                {
+                    new Container
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Colour = Color4.Black,
+                        Alpha = 0.25f,
+                        Masking = true,
+                        CornerRadius = 20,
+                        Child = new Box
+                        {
+                            RelativeSizeAxes = Axes.Both
+                        }
+                    },
+                };
+
+                // Todo:
+            }
         }
     }
 }

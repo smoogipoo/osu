@@ -51,6 +51,15 @@ namespace osu.Game.Graphics.UserInterface
             }
         }
 
+        public Colour4 FillColour
+        {
+            set
+            {
+                fillColour = value;
+                Scheduler.AddOnce(updateState);
+            }
+        }
+
         public Colour4 TextColour
         {
             set
@@ -68,6 +77,7 @@ namespace osu.Game.Graphics.UserInterface
 
         private Colour4? darkerColour;
         private Colour4? lighterColour;
+        private Colour4? fillColour;
         private Colour4? textColour;
 
         private readonly Container backgroundLayer;
@@ -175,25 +185,25 @@ namespace osu.Game.Graphics.UserInterface
         {
             var colourDark = darkerColour ?? ColourProvider.Background3;
             var colourLight = lighterColour ?? ColourProvider.Background1;
+            var colourFill = fillColour ?? colourDark;
             var colourContent = textColour ?? ColourProvider.Content1;
 
             if (!Enabled.Value)
             {
                 colourDark = colourDark.Darken(1f);
                 colourLight = colourLight.Darken(1f);
+                colourFill = colourFill.Darken(1f);
+                colourContent = colourContent.Opacity(0.6f);
             }
             else if (IsHovered)
             {
                 colourDark = colourDark.Lighten(0.2f);
                 colourLight = colourLight.Lighten(0.2f);
+                colourFill = colourFill.Lighten(0.2f);
             }
 
-            background.FadeColour(colourDark, 150, Easing.OutQuint);
+            background.FadeColour(colourFill, 150, Easing.OutQuint);
             backgroundLayer.TransformTo(nameof(BorderColour), ColourInfo.GradientVertical(colourDark, colourLight), 150, Easing.OutQuint);
-
-            if (!Enabled.Value)
-                colourContent = colourContent.Opacity(0.6f);
-
             ButtonContent.FadeColour(colourContent, 150, Easing.OutQuint);
         }
 
