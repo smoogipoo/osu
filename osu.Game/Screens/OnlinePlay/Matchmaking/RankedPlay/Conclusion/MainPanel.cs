@@ -1,36 +1,29 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
-using System.Linq;
 using osu.Framework.Allocation;
-using osu.Framework.Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
-using osu.Game.Database;
 using osu.Game.Graphics;
-using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
-using osu.Game.Online.API;
 using osu.Game.Online.API.Requests.Responses;
-using osu.Game.Online.Multiplayer;
-using osu.Game.Online.Multiplayer.MatchTypes.RankedPlay;
 using osuTK;
 
 namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Conclusion
 {
     public partial class MainPanel : CompositeDrawable
     {
-        [Resolved]
-        private MultiplayerClient client { get; set; } = null!;
-
-        [Resolved]
-        private IAPIProvider api { get; set; } = null!;
-
-        [Resolved]
-        private UserLookupCache users { get; set; } = null!;
+        public required APIUser LocalUser { get; init; }
+        public required APIUser OpponentUser { get; init; }
 
         [Resolved]
         private OsuColour colours { get; set; } = null!;
+
+        private ResultText resultText = null!;
+        private Drawable usersRow = null!;
+        private Drawable tiersRow = null!;
+        private Drawable progressionRow = null!;
+        private Drawable buttonsRow = null!;
 
         public MainPanel()
         {
@@ -41,38 +34,29 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Conclusion
         [BackgroundDependencyLoader]
         private void load()
         {
-            int localUserId = api.LocalUser.Value.OnlineID;
-            int opponentUserId = ((RankedPlayRoomState)client.Room!.MatchState!).Users.Keys.Single(it => it != localUserId);
-
-            APIUser localUser = users.GetUserAsync(localUserId).GetResultSafely() ?? api.LocalUser.Value;
-            APIUser opponentUser = users.GetUserAsync(opponentUserId).GetResultSafely() ?? APIUser.UnknownUser(opponentUserId);
-
-            InternalChildren = new Drawable[]
+            InternalChildren = new[]
             {
-                new OsuSpriteText
+                resultText = new VictoryText(OsuFont.TorusAlternate.With(size: 96, weight: FontWeight.Bold))
                 {
-                    Anchor = Anchor.TopCentre,
-                    Origin = Anchor.TopCentre,
-                    Text = "VICTORY!", // Todo: Localise...
-                    Font = OsuFont.TorusAlternate.With(size: 96, weight: FontWeight.Bold),
-                    Colour = Colour4.FromHex("6FFF3F"),
+                    Anchor = Anchor.Centre,
+                    Origin = Anchor.Centre,
                 },
-                new Container
+                usersRow = new Container
                 {
                     RelativeSizeAxes = Axes.X,
                     AutoSizeAxes = Axes.Y,
                     Y = 160,
                     Children = new Drawable[]
                     {
-                        new UserPanel(localUser),
-                        new UserPanel(opponentUser)
+                        new UserPanel(LocalUser),
+                        new UserPanel(OpponentUser)
                         {
                             Anchor = Anchor.TopRight,
                             Origin = Anchor.TopRight,
                         },
                     }
                 },
-                new Container
+                tiersRow = new Container
                 {
                     RelativeSizeAxes = Axes.X,
                     AutoSizeAxes = Axes.Y,
@@ -87,14 +71,14 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Conclusion
                         }
                     }
                 },
-                new Container
+                progressionRow = new Container
                 {
                     RelativeSizeAxes = Axes.X,
                     AutoSizeAxes = Axes.Y,
                     Y = 480,
                     Child = new ProgressionGraph(1950, 1965)
                 },
-                new Container
+                buttonsRow = new Container
                 {
                     RelativeSizeAxes = Axes.X,
                     AutoSizeAxes = Axes.Y,
@@ -142,6 +126,12 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Conclusion
                     }
                 }
             };
+        }
+
+        public void PlayAnimation()
+        {
+            foreach (var child in InternalChildren)
+                child.FadeOut();
         }
     }
 }
