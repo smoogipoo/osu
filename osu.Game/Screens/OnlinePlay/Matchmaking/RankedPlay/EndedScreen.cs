@@ -21,7 +21,8 @@ using osu.Game.Online.API;
 using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Online.Multiplayer;
 using osu.Game.Online.Multiplayer.MatchTypes.RankedPlay;
-using osu.Game.Scoring;
+using osu.Game.Online.RankedPlay;
+using osu.Game.Rulesets;
 using osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Components;
 using osu.Game.Users.Drawables;
 using osuTK;
@@ -210,8 +211,8 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                         Y = 280,
                         Children = new Drawable[]
                         {
-                            new TierPanel(localUser, 1200, 1250),
-                            new TierPanel(opponentUser, 1250, 1200)
+                            new TierPanel(1950, 1965),
+                            new TierPanel(1665, 1650)
                             {
                                 Anchor = Anchor.TopRight,
                                 Origin = Anchor.TopRight,
@@ -342,13 +343,17 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
 
         private partial class TierPanel : CompositeDrawable
         {
-            private readonly APIUser user;
             private readonly int ratingBefore;
             private readonly int ratingAfter;
 
-            public TierPanel(APIUser user, int ratingBefore, int ratingAfter)
+            [Resolved]
+            private RulesetStore rulesetStore { get; set; } = null!;
+
+            [Resolved]
+            private IRankedPlayDivisionStore divisionStore { get; set; } = null!;
+
+            public TierPanel(int ratingBefore, int ratingAfter)
             {
-                this.user = user;
                 this.ratingBefore = ratingBefore;
                 this.ratingAfter = ratingAfter;
 
@@ -358,6 +363,9 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
             [BackgroundDependencyLoader]
             private void load()
             {
+                APIRankedPlayDivision division = divisionStore.GetDivisionForRating(ratingAfter).GetResultSafely()!;
+                RulesetInfo ruleset = rulesetStore.GetRuleset("osu")!;
+
                 InternalChildren = new Drawable[]
                 {
                     new Container
@@ -378,11 +386,11 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                         Padding = new MarginPadding { Horizontal = 24 },
                         Children = new Drawable[]
                         {
-                            new Box
+                            new DivisionBadge(division, ruleset)
                             {
                                 Anchor = Anchor.CentreLeft,
                                 Origin = Anchor.CentreLeft,
-                                Size = new Vector2(160, 144)
+                                Scale = new Vector2(1.333f)
                             },
                             new FillFlowContainer
                             {
@@ -393,7 +401,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                                 Spacing = new Vector2(8),
                                 Children = new Drawable[]
                                 {
-                                    new TierPanelTierPill(RankingTier.Rhodium, 2),
+                                    new TierPanelTierPill(division),
                                     new TierPanelRatingPill(ratingAfter),
                                     new TierPanelRatingChangePill(ratingBefore, ratingAfter)
                                 }
@@ -406,12 +414,10 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
 
         private class TierPanelTierPill : CompositeDrawable
         {
-            private readonly RankingTier tier;
-            private readonly int division;
+            private readonly APIRankedPlayDivision division;
 
-            public TierPanelTierPill(RankingTier tier, int division)
+            public TierPanelTierPill(APIRankedPlayDivision division)
             {
-                this.tier = tier;
                 this.division = division;
 
                 Size = new Vector2(168, 42);
@@ -437,16 +443,10 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                     {
                         Anchor = Anchor.Centre,
                         Origin = Anchor.Centre,
-                        Colour = OsuColour.ForRankingTier(tier),
+                        Colour = OsuColour.ForRankingTier(division.Tier),
                         UseFullGlyphHeight = false,
-                        Font = OsuFont.TorusAlternate.With(weight: FontWeight.Bold, size: 24),
-                        Text = tier + " " + division switch
-                        {
-                            1 => "I",
-                            2 => "II",
-                            3 => "III",
-                            _ => throw new ArgumentOutOfRangeException()
-                        }
+                        Font = OsuFont.Torus.With(weight: FontWeight.Bold, size: 28),
+                        Text = division.DisplayName
                     }
                 };
             }
@@ -499,7 +499,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                             {
                                 Anchor = Anchor.CentreLeft,
                                 Origin = Anchor.CentreLeft,
-                                Font = OsuFont.TorusAlternate.With(weight: FontWeight.SemiBold, size: 24),
+                                Font = OsuFont.Torus.With(weight: FontWeight.SemiBold, size: 28),
                                 Text = ratingAfter.ToString("D"),
                                 UseFullGlyphHeight = false
                             }
@@ -527,7 +527,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
             {
                 Drawable content;
 
-                InternalChildren = new Drawable[]
+                InternalChildren = new[]
                 {
                     new CircularContainer
                     {
@@ -560,8 +560,9 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                             {
                                 Anchor = Anchor.CentreLeft,
                                 Origin = Anchor.CentreLeft,
-                                Font = OsuFont.TorusAlternate.With(weight: FontWeight.SemiBold, size: 24),
-                                Text = Math.Abs(ratingAfter - ratingBefore).ToString("D")
+                                Font = OsuFont.Torus.With(weight: FontWeight.SemiBold, size: 28),
+                                Text = Math.Abs(ratingAfter - ratingBefore).ToString("D"),
+                                UseFullGlyphHeight = false
                             }
                         }
                     }
