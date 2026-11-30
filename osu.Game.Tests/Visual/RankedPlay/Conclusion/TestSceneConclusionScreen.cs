@@ -9,9 +9,9 @@ using osu.Game.Online.Rooms;
 using osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay;
 using osu.Game.Tests.Visual.Multiplayer;
 
-namespace osu.Game.Tests.Visual.RankedPlay
+namespace osu.Game.Tests.Visual.RankedPlay.Conclusion
 {
-    public partial class TestSceneEndedScreen : MultiplayerTestScene
+    public partial class TestSceneConclusionScreen : MultiplayerTestScene
     {
         private RankedPlayScreen screen = null!;
 

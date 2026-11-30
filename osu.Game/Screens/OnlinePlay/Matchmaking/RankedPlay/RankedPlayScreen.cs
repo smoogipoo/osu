@@ -34,6 +34,7 @@ using osu.Game.Screens.OnlinePlay.Matchmaking.Match.Gameplay;
 using osu.Game.Screens.OnlinePlay.Matchmaking.Queue;
 using osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Card;
 using osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Components;
+using osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Conclusion;
 using osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Intro;
 using osu.Game.Screens.OnlinePlay.Multiplayer;
 using osu.Game.Users;
@@ -352,7 +353,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                     break;
 
                 case RankedPlayStage.Ended:
-                    ShowScreen(new EndedScreen
+                    ShowScreen(new ConclusionScreen
                     {
                         ExitRequested = retry =>
                         {
@@ -380,7 +381,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
 
         public override bool OnExiting(ScreenExitEvent e)
         {
-            if (exitConfirmed || ActiveSubScreen is EndedScreen)
+            if (exitConfirmed || ActiveSubScreen is ConclusionScreen)
             {
                 if (base.OnExiting(e))
                 {
