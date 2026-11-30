@@ -19,10 +19,12 @@ using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests.Responses;
+using osu.Game.Online.Matchmaking;
 using osu.Game.Online.Multiplayer;
 using osu.Game.Online.Multiplayer.MatchTypes.RankedPlay;
 using osu.Game.Online.RankedPlay;
 using osu.Game.Rulesets;
+using osu.Game.Screens.OnlinePlay.Matchmaking.Queue;
 using osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay.Components;
 using osu.Game.Users.Drawables;
 using osuTK;
@@ -224,7 +226,7 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                         RelativeSizeAxes = Axes.X,
                         AutoSizeAxes = Axes.Y,
                         Y = 480,
-                        Child = new ProgressionGraph()
+                        Child = new ProgressionGraph(1950, 1965)
                     },
                     new Container
                     {
@@ -579,8 +581,18 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
 
         private partial class ProgressionGraph : CompositeDrawable
         {
-            public ProgressionGraph()
+            private readonly int ratingBefore;
+            private readonly int ratingAfter;
+
+            [Resolved]
+            private IRankedPlayDivisionStore divisionStore { get; set; } = null!;
+
+            private TierProgressBar progressBar = null!;
+
+            public ProgressionGraph(int ratingBefore, int ratingAfter)
             {
+                this.ratingBefore = ratingBefore;
+                this.ratingAfter = ratingAfter;
                 RelativeSizeAxes = Axes.X;
                 Height = 140;
             }
@@ -602,9 +614,17 @@ namespace osu.Game.Screens.OnlinePlay.Matchmaking.RankedPlay
                             RelativeSizeAxes = Axes.Both
                         }
                     },
+                    progressBar = new TierProgressBar
+                    {
+                        Anchor = Anchor.CentreLeft,
+                        Origin = Anchor.CentreLeft,
+                        RelativeSizeAxes = Axes.X,
+                        Divisions = divisionStore.GetDivisions().GetResultSafely(),
+                        InitialState = new MatchmakingUserStats { Rating = ratingBefore }
+                    }
                 };
 
-                // Todo:
+                progressBar.UpdateState(new MatchmakingUserStats { Rating = ratingAfter });
             }
         }
     }
